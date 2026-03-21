@@ -15,7 +15,11 @@ import {
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import notifee, {AuthorizationStatus} from '@notifee/react-native';
+import notifee, {
+  AuthorizationStatus,
+  TimestampTrigger,
+  TriggerType,
+} from '@notifee/react-native';
 
 const PRESETS = [
   {
@@ -50,6 +54,7 @@ function AppContent() {
   const [title, setTitle] = useState('Push Test');
   const [body, setBody] = useState('');
   const [subtitle, setSubtitle] = useState('');
+  const [delay, setDelay] = useState('3');
   const [permissionGranted, setPermissionGranted] = useState(false);
 
   useEffect(() => {
@@ -79,7 +84,7 @@ function AppContent() {
       name: 'Test Channel',
     });
 
-    await notifee.displayNotification({
+    const notification = {
       title: title || undefined,
       subtitle: subtitle || undefined,
       body: body,
@@ -87,7 +92,19 @@ function AppContent() {
       ios: {
         sound: 'default',
       },
-    });
+    };
+
+    const delaySec = parseInt(delay, 10) || 0;
+
+    if (delaySec > 0) {
+      const trigger: TimestampTrigger = {
+        type: TriggerType.TIMESTAMP,
+        timestamp: Date.now() + delaySec * 1000,
+      };
+      await notifee.createTriggerNotification(notification, trigger);
+    } else {
+      await notifee.displayNotification(notification);
+    }
   }
 
   return (
@@ -147,10 +164,24 @@ function AppContent() {
           textAlignVertical="top"
         />
 
+        <Text style={styles.label}>Задержка (сек)</Text>
+        <TextInput
+          style={[styles.input, styles.delayInput]}
+          value={delay}
+          onChangeText={setDelay}
+          placeholder="0"
+          placeholderTextColor="#999"
+          keyboardType="number-pad"
+        />
+
         <TouchableOpacity
           style={[styles.sendButton, !body.trim() && styles.sendButtonDisabled]}
           onPress={sendNotification}>
-          <Text style={styles.sendButtonText}>Отправить уведомление</Text>
+          <Text style={styles.sendButtonText}>
+            {parseInt(delay, 10) > 0
+              ? `Отправить через ${delay} сек`
+              : 'Отправить уведомление'}
+          </Text>
         </TouchableOpacity>
 
         <Text style={styles.presetsHeader}>Пресеты:</Text>
@@ -219,6 +250,9 @@ const styles = StyleSheet.create({
   bodyInput: {
     minHeight: 100,
     maxHeight: 180,
+  },
+  delayInput: {
+    width: 80,
   },
   sendButton: {
     backgroundColor: '#007AFF',
